@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartão de Natal</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ---- paper UI (skill papercraft, ui.md): cardstock, tinta em vez de preto, creme em vez de branco ---- */
+  :root {
+    --ink: #2e2636; --ink-soft: #5d5266; --cream: #f4ead6; --cream-2: #ece0c7; --berry: #9e2f36; --gold: #b58a3a;
+    --night: #1b1a2e; --night-2: #2a2844;
+    --cut: 0 0 0 1px rgba(46,38,54,.28);
+    --contact: 0 1px 1px rgba(46,38,54,.28);
+    --cast: 0 6px 14px -6px rgba(27,26,46,.45);
+    --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .27  0 0 0 0 .2  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif; color: var(--ink);
+    background: radial-gradient(120% 90% at 50% 0%, #34315a 0%, var(--night) 70%) fixed, var(--night);
+    display: grid; place-items: center; min-height: 100vh; padding: 16px;
+  }
+
+  /* demo: o botão que abre o cartão */
+  .launch { text-align: center; color: #e9dfcb; }
+  .launch .label { font: 600 12px/1 Georgia, serif; letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
+  .launch h1 { font: italic 400 clamp(28px, 5vw, 44px)/1.1 Georgia, serif; margin: 12px 0 22px; letter-spacing: .01em; }
+
+  .btn {
+    font: 600 12px/1 Georgia, serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ink);
+    background: var(--cream) var(--paper); border: 0; border-radius: 3px; padding: 13px 20px; cursor: pointer;
+    box-shadow: var(--cut), var(--contact), var(--cast); transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active, .btn[aria-pressed="true"]:active { transform: translateY(1px); box-shadow: var(--cut), var(--contact); }
+  .btn:focus-visible, .x:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
+  .btn.primary { background-color: var(--berry); color: var(--cream); box-shadow: 0 0 0 1px #5e1a20, var(--contact), var(--cast); }
+
+  /* ---- o modal: uma folha de papel-cartão que sobe girando levemente ---- */
+  dialog.card {
+    border: 0; padding: 0; background: transparent; overflow: visible; color: var(--ink);
+    width: min(1100px, calc(100vw - 32px), calc((100vh - 330px) * 1.7 + 56px)); min-width: min(560px, calc(100vw - 32px));
+    max-height: calc(100vh - 24px);
+  }
+  dialog.card::backdrop { background: rgba(14,13,28,.72); backdrop-filter: blur(2px); }
+  dialog.card[open] .sheet { animation: sheet-in .7s cubic-bezier(.2,.8,.25,1) both; }
+  dialog.card.closing .sheet { animation: sheet-out .32s cubic-bezier(.5,0,.75,0) both; }
+  @keyframes sheet-in {
+    from { transform: translateY(70px) rotate(-4deg); opacity: 0; box-shadow: 0 40px 50px -20px rgba(0,0,0,.6); }
+    to   { transform: none; opacity: 1; }
+  }
+  @keyframes sheet-out { to { transform: translateY(40px) rotate(2deg); opacity: 0; } }
+
+  .sheet {
+    position: relative; background: var(--cream) var(--paper); border-radius: 4px;
+    padding: clamp(14px, 2.4vw, 26px);
+    box-shadow: 0 0 0 1px rgba(46,38,54,.22), 0 2px 2px rgba(20,18,36,.3), 0 24px 50px -18px rgba(8,7,20,.75);
+    max-height: calc(100vh - 24px); overflow: auto;
+  }
+  /* filete duplo (neatline) */
+  .sheet::before, .sheet::after { content: ""; position: absolute; pointer-events: none; border-radius: 2px; }
+  .sheet::before { inset: 7px; border: 1px solid rgba(46,38,54,.35); }
+  .sheet::after { inset: 10px; border: 1px solid rgba(46,38,54,.14); }
+
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 4px 12px; }
+  .label { font: 600 11px/1 Georgia, serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
+  .label i { font-style: normal; color: var(--berry); padding: 0 .4em; }
+  .x {
+    width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; flex: none; position: relative; z-index: 1;
+    background: var(--cream-2) var(--paper); color: var(--ink); font: 400 20px/1 Georgia, serif;
+    box-shadow: var(--cut), var(--contact), var(--cast);
+  }
+  .x:active { transform: translateY(1px); box-shadow: var(--cut); }
+
+  /* a janela recortada no papel, onde vive a cena pop-up */
+  .window {
+    position: relative; aspect-ratio: 16 / 9.4; border-radius: 3px; overflow: hidden; background: #c9cbe0;
+    box-shadow: 0 0 0 1px rgba(46,38,54,.55), 0 1px 0 1px rgba(255,250,238,.9);
+  }
+  .window::after {                       /* espessura do corte: sombra interna no alto e à esquerda */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 3px 4px 6px -2px rgba(20,18,40,.55), inset 0 0 0 1px rgba(46,38,54,.25);
+  }
+  .window iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .loading {
+    position: absolute; inset: 0; display: grid; place-items: center; font: italic 15px/1.3 Georgia, serif;
+    color: #4a4566; background: #d3d5e6 var(--paper); transition: opacity .5s ease;
+  }
+  .loading.done { opacity: 0; pointer-events: none; }
+
+  .foot { display: grid; grid-template-columns: 1fr auto; gap: 14px 24px; align-items: end; margin: 16px 6px 4px; }
+  .foot h2 { font: italic 400 clamp(30px, 4.2vw, 46px)/1 Georgia, serif; margin: 0 0 8px; letter-spacing: .005em; }
+  .foot h2 span { color: var(--berry); }
+  .foot p { margin: 0; font-size: clamp(14px, 1.5vw, 16px); line-height: 1.55; color: var(--ink-soft); max-width: 60ch; }
+  .sign { margin-top: 10px !important; font-style: italic; color: var(--ink) !important; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .rule { height: 1px; background: rgba(46,38,54,.2); margin: 14px 4px 0; }
+  .hint { font: italic 13px/1.3 Georgia, serif; color: var(--ink-soft); margin: 10px 6px 0; text-align: center; }
+
+  @media (max-width: 640px) {
+    .window { aspect-ratio: 1 / 1; }
+    .btn { padding: 13px 12px; letter-spacing: .1em; white-space: nowrap; }
+    .foot { grid-template-columns: 1fr; }
+    .actions { justify-content: stretch; }
+    .actions .btn { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    dialog.card[open] .sheet, dialog.card.closing .sheet { animation: none; }
+    .btn, .loading { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="launch">
+  <div class="label">Uma lembrança de fim de ano</div>
+  <h1>Você recebeu um cartão</h1>
+  <button class="btn primary" id="abrir" type="button">Abrir o cartão</button>
+</div>
+
+<dialog class="card" id="cartao" aria-labelledby="cartao-titulo">
+  <div class="sheet">
+    <div class="head">
+      <span class="label">Boas Festas <i>✦</i> 2026</span>
+      <button class="x" id="fechar" type="button" aria-label="Fechar o cartão">×</button>
+    </div>
+
+    <div class="window">
+      <!-- a cena é carregada só na primeira abertura -->
+      <div class="loading" id="loading">Desdobrando o papel…</div>
+    </div>
+
+    <div class="foot">
+      <div>
+        <h2 id="cartao-titulo">Feliz <span>Natal</span></h2>
+        <p>Que a luz das janelas acesas aqueça a sua casa, e que o novo ano chegue com calma, saúde e boas histórias para contar.</p>
+        <p class="sign">Com carinho, de todos nós.</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="dobrar" type="button" aria-pressed="false" disabled>Dobrar a cena</button>
+        <button class="btn" id="replay" type="button" disabled>Ver de novo</button>
+      </div>
+    </div>
+    <div class="rule"></div>
+    <p class="hint">Clique na cena para dobrar ou abrir · arraste para olhar em volta</p>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const SCENE_URL = 'cartao/index.html';          // caminho da cena pop-up (mesma origem)
+  const dlg = document.getElementById('cartao'), win = dlg.querySelector('.window'), loading = document.getElementById('loading');
+  const btnAbrir = document.getElementById('abrir');
+  const btnDobrar = document.getElementById('dobrar'), btnReplay = document.getElementById('replay');
+  let frame = null, ready = false, open = false, loadTimer = null, warmed = false;
+
+  const send = (type, extra = {}) => frame?.contentWindow?.postMessage({ type, ...extra }, location.origin);
+  const sync = () => { btnDobrar.textContent = open ? 'Dobrar a cena' : 'Abrir a cena'; btnDobrar.setAttribute('aria-pressed', String(!open)); };
+  const fail = (msg) => { loading.classList.remove('done'); loading.style.padding = '20px'; loading.style.textAlign = 'center'; loading.textContent = msg; };
+
+  function warm() {
+    if (warmed || location.protocol === 'file:') return;
+    warmed = true;
+    for (const href of [SCENE_URL, 'vendor/three/three.module.min.js', 'vendor/three/three.core.min.js']) {
+      const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.append(l);
+    }
+  }
+  btnAbrir.addEventListener('pointerenter', warm, { once: true });
+  btnAbrir.addEventListener('focus', warm, { once: true });
+
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== frame?.contentWindow || !e.data) return;
+    if (e.data.type === 'cartao:ready') {
+      clearTimeout(loadTimer);
+      ready = true; btnDobrar.disabled = btnReplay.disabled = false; loading.classList.add('done');
+      if (dlg.open) send('cartao:play', { delay: 0.5 });
+    } else if (e.data.type === 'cartao:state') { open = !!e.data.open; sync(); }
+  });
+
+  function openCard() {
+    dlg.classList.remove('closing'); dlg.showModal();
+    if (location.protocol === 'file:') {
+      fail('Abra o cartão por um servidor HTTP local (ex.: python -m http.server) para carregar os módulos 3D.');
+      return;
+    }
+    if (!frame) {                                  // carrega a cena na primeira vez (three.js + impressão do papel)
+      frame = document.createElement('iframe');
+      frame.title = 'Vila de Natal em papel pop-up'; frame.src = SCENE_URL;
+      frame.setAttribute('allow', 'autoplay');
+      frame.addEventListener('error', () => fail('Não foi possível carregar a cena 3D. Verifique o servidor local.'));
+      win.prepend(frame);
+      loadTimer = setTimeout(() => { if (!ready) fail('A cena demorou para responder. Verifique se WebGL está ativo no navegador.'); }, 15000);
+    } else if (ready) send('cartao:play', { delay: 0.6 });
+  }
+  function closeCard() {
+    if (!dlg.open || dlg.classList.contains('closing')) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    dlg.classList.add('closing');
+    setTimeout(() => { dlg.close(); dlg.classList.remove('closing'); }, reduce ? 0 : 300);
+  }
+  dlg.addEventListener('close', () => send('cartao:pause'));   // a cena para de renderizar com o cartão fechado
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); closeCard(); });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) closeCard(); });   // clique fora da folha
+
+  btnAbrir.addEventListener('click', openCard);
+  document.getElementById('fechar').addEventListener('click', closeCard);
+  btnDobrar.addEventListener('click', () => send('cartao:toggle'));
+  btnReplay.addEventListener('click', () => send('cartao:play', { delay: 0.3 }));
+})();
+</script>
+</body>
+</html>
